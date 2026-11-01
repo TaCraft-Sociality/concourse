@@ -19,47 +19,6 @@ app.initializers.add(
     installDiscussionPage();
     registerWidgets();
 
-    document.addEventListener('click', function (e) {
-      const toggle = (e.target as HTMLElement).closest('.SessionDropdown .Dropdown-toggle');
-      if (!toggle) return;
-
-      setTimeout(() => {
-        const menu = document.querySelector('.SessionDropdown .Dropdown-menu');
-        if (menu && !menu.querySelector('.item-bindQQ')) {
-          const user = app.session.user;
-          if (!user) return;
-
-          const settings = menu.querySelector('.item-settings');
-
-          const liQQ = document.createElement('li');
-          liQQ.className = 'item-bindQQ';
-          liQQ.innerHTML = `
-            <a class="LinkButton hasIcon" href="/u/${user.id()}/security">
-              <i aria-hidden="true" class="icon fab fa-qq Button-icon"></i>
-              <span class="Button-label"><span class="Button-labelText">绑定 QQ</span></span>
-            </a>
-          `;
-
-          const liFriends = document.createElement('li');
-          liFriends.className = 'item-friends';
-          liFriends.innerHTML = `
-            <a class="LinkButton hasIcon" href="/u/${user.slug()}/friendship">
-              <i aria-hidden="true" class="icon fas fa-user-friends Button-icon"></i>
-              <span class="Button-label"><span class="Button-labelText">我的好友</span></span>
-            </a>
-          `;
-
-          if (settings) {
-            settings.after(liQQ);
-            liQQ.after(liFriends);
-          } else {
-            menu.appendChild(liQQ);
-            menu.appendChild(liFriends);
-          }
-        }
-      }, 50);
-    });
-
     extend(DiscussionListItem.prototype, 'infoItems', function (this: any, items) {
       const discussion = this.attrs.discussion;
       let excerpt = discussion.attribute('concourseExcerpt');
