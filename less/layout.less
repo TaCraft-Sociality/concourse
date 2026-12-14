@@ -509,6 +509,12 @@ html[data-theme] body {
     .Dropdown-menu {
       display: flex !important;
       position: static !important;
+      // 🚨 Core's .Dropdown-menu carries z-index: var(--zindex-dropdown)
+      // (1030). Here it is flattened into an inline flex row, but as a flex
+      // item z-index still applies even with position:static — so the row
+      // would paint above the fixed .App-header stacking context (1000)
+      // and cover the header's dropdown menus, making them unclickable.
+      z-index: auto !important;
       opacity: 1 !important;
       visibility: visible !important;
       box-shadow: none !important;
