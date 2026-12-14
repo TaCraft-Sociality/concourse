@@ -20,6 +20,7 @@ use Flarum\Api\Resource;
 use Flarum\Api\Schema;
 use Flarum\Discussion\Discussion;
 use Flarum\Extend;
+use Flarum\Formatter\Formatter;
 use Flarum\Extension\ExtensionManager;
 use Flarum\Frontend\Document;
 use Flarum\Settings\SettingsRepositoryInterface;
@@ -158,12 +159,31 @@ return [
             Schema\Str::make('concourseExcerpt')
                 ->get(function (Discussion $discussion) {
                     $post = $discussion->relationLoaded('concourseExcerpt') ? $discussion->getRelation('concourseExcerpt') : null;
-                    if ($post && $post->content) {
-                        $text = strip_tags($post->content);
-                        $text = preg_replace('/\s+/u', ' ', $text);
-                        return mb_substr($text, 0, 150);
+                    if (! $post || ! $post->content) {
+                        return '';
                     }
-                    return '';
+
+                    // Render the post through Flarum's own formatter first, so
+                    // BBCode/emoji/image extensions turn their tags into real
+                    // HTML. Stripping the raw `content` column directly would
+                    // leave [center]...[/color] / [upl-image-preview] and **
+                    // visible, because those are not HTML tags.
+                    try {
+                        $html = method_exists($post, 'formatContent')
+                            ? $post->formatContent()
+                            : resolve(Formatter::class)->render($post->content, $post);
+                    } catch (\Throwable $e) {
+                        // Never lose the preview just because one post fails to
+                        // render; fall back to the raw text strip below.
+                        $html = $post->content;
+                    }
+
+                    // Strip the formatter's HTML (and decode entities) down to
+                    // plain text for the one-line preview.
+                    $text = strip_tags(html_entity_decode($html, ENT_QUOTES, 'UTF-8'));
+                    $text = preg_replace('/\s+/u', ' ', $text);
+
+                    return trim(mb_substr($text, 0, 150));
                 }),
         ])
         ->endpoint('index', fn (Endpoint\Index $endpoint) => $endpoint->eagerLoad(

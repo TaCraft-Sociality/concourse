@@ -34,7 +34,18 @@ app.initializers.add(
               const firstPostRel = data.data.relationships.firstPost.data;
               const post = data.included?.find((i: any) => i.type === 'posts' && i.id === firstPostRel.id);
               if (post && post.attributes.contentHtml) {
-                let text = post.attributes.contentHtml.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+                // contentHtml is already rendered by the formatter, so BBCode
+                // tags have become real HTML. Decode entities before stripping
+                // so &amp; / &lt; don't show up as text in the preview.
+                let text = post.attributes.contentHtml
+                  .replace(/<[^>]+>/g, '')
+                  .replace(/&amp;/g, '&')
+                  .replace(/&lt;/g, '<')
+                  .replace(/&gt;/g, '>')
+                  .replace(/&quot;/g, '"')
+                  .replace(/&#39;/g, "'")
+                  .replace(/\s+/g, ' ')
+                  .trim();
                 discussion.pushAttributes({ concourseExcerpt: text.substring(0, 150) });
                 m.redraw();
               }
